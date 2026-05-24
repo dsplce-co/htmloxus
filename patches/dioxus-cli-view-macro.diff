@@ -1,0 +1,71 @@
+diff --git a/packages/cli/Cargo.toml b/packages/cli/Cargo.toml
+index 230fb89c7..517be4697 100644
+--- a/packages/cli/Cargo.toml
++++ b/packages/cli/Cargo.toml
+@@ -14,6 +14,7 @@ dioxus-autofmt = { workspace = true }
+ dioxus-rsx-rosetta = { workspace = true }
+ dioxus-rsx = { workspace = true }
+ dioxus-rsx-hotreload = { workspace = true }
++htmloxus-core = { path = "../../../../crates/htmloxus-core" }
+ dioxus-html = { workspace = true, features = ["hot-reload-context"] }
+ dioxus-core = { workspace = true, features = ["serialize"] }
+ dioxus-core-types = { workspace = true }
+diff --git a/packages/cli/src/serve/runner.rs b/packages/cli/src/serve/runner.rs
+index 4436ee41e..3dd31608e 100644
+--- a/packages/cli/src/serve/runner.rs
++++ b/packages/cli/src/serve/runner.rs
+@@ -438,8 +438,14 @@ impl AppServer {
+                 for ChangedRsx { old, new } in changed_rsx {
+                     let old_start = old.span().start();
+ 
+-                    let old_parsed = syn::parse2::<CallBody>(old.tokens);
+-                    let new_parsed = syn::parse2::<CallBody>(new.tokens);
++                    // htmloxus's `view!` macro: translate JSX-shaped body into
++                    // rsx tokens before parsing, so the standard CallBody and
++                    // HotReloadResult pipeline applies unchanged.
++                    let old_tokens = translate_macro_body(&old);
++                    let new_tokens = translate_macro_body(&new);
++
++                    let old_parsed = syn::parse2::<CallBody>(old_tokens);
++                    let new_parsed = syn::parse2::<CallBody>(new_tokens);
+                     let (Ok(old_call_body), Ok(new_call_body)) = (old_parsed, new_parsed) else {
+                         continue;
+                     };
+@@ -1482,3 +1488,21 @@ fn format_duration_ms(d: Duration) -> String {
+         format!("{secs:.2}s")
+     }
+ }
++
++/// Macros named `view` are htmloxus's Leptos-style view! macro. Their body is
++/// JSX/HTML-shaped, not Dioxus rsx. We translate first so the downstream
++/// `CallBody` parser and `HotReloadResult` diff see equivalent rsx tokens.
++/// All other macros (`rsx!`, `render!`) pass through unchanged.
++fn translate_macro_body(m: &syn::Macro) -> proc_macro2::TokenStream {
++    let name = m
++        .path
++        .segments
++        .last()
++        .map(|s| s.ident.to_string())
++        .unwrap_or_default();
++    if name == "view" {
++        htmloxus_core::translate_body(m.tokens.clone())
++    } else {
++        m.tokens.clone()
++    }
++}
+diff --git a/packages/rsx-hotreload/src/collect.rs b/packages/rsx-hotreload/src/collect.rs
+index e42bfd04d..34bf1caa9 100644
+--- a/packages/rsx-hotreload/src/collect.rs
++++ b/packages/rsx-hotreload/src/collect.rs
+@@ -66,7 +66,10 @@ pub fn collect_from_file(file: &mut File) -> Vec<Macro> {
+         /// Take out the rsx! macros, leaving a default in their place
+         fn visit_macro_mut(&mut self, dest: &mut syn::Macro) {
+             let name = &dest.path.segments.last().map(|i| i.ident.to_string());
+-            if let Some("rsx" | "render") = name.as_deref() {
++            // `view` is added so the htmloxus crate's Leptos-style `view!`
++            // macro participates in RSX hot-reload. The CLI later translates
++            // the JSX-shaped body into rsx tokens before parsing as CallBody.
++            if let Some("rsx" | "render" | "view") = name.as_deref() {
+                 let mut default: syn::Macro = syn::parse_quote! { rsx! {} };
+                 std::mem::swap(dest, &mut default);
+                 self.0.push(default)

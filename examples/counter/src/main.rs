@@ -4,14 +4,19 @@ use dioxus::prelude::*;
 use htmloxus::view;
 
 #[component]
-fn Counter(initial: i32) -> Element {
+fn Counter(
+    /// An initial value for the counter
+    #[props(default)]
+    initial: i32,
+) -> Element {
     let mut count = use_signal(|| initial);
 
     view! {
         <div class="counters">
             <h1>"Count: " {count.to_string()}</h1>
-            <h2>siemka  </h2>
-            <button on:click=move |_| count += 5>"+ hej"</button>
+            <h2 title={count}>siemkasz co tam</h2>
+            <h3>lol</h3>
+            <button on:click=move |_| count += 3>"+ hej"</button>
             <button on:click=move |_| count -= 1>"-"</button>
         </div>
     }
@@ -21,7 +26,7 @@ fn Counter(initial: i32) -> Element {
 fn App() -> Element {
     view! {
         <main>
-            <Counter initial=10/>
+            <Counter />
         </main>
     }
 }
