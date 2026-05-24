@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<><h1>\"a\"</h1><h2>\"b\"</h2></>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        h1 { "a" } h2 { "b" }
+    }
+}

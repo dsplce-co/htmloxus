@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div data-id=\"42\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { "data-id" : "42", }
+    }
+}

@@ -1,0 +1,15 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div style=\"margin: 0\" style:color=\"red\" style:font-size=\"14px\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { style : { let mut __s = ::std::string::String::from("margin: 0"); { if !
+        __s.is_empty() && ! __s.ends_with(';') && ! __s.ends_with(' ') { __s.push(';');
+        __s.push(' '); } __s.push_str("color"); __s.push_str(": "); __s.push_str(&
+        ::std::string::ToString::to_string(& ("red"))); __s.push(';'); } { if ! __s
+        .is_empty() && ! __s.ends_with(';') && ! __s.ends_with(' ') { __s.push(';'); __s
+        .push(' '); } __s.push_str("font-size"); __s.push_str(": "); __s.push_str(&
+        ::std::string::ToString::to_string(& ("14px"))); __s.push(';'); } __s }, }
+    }
+}

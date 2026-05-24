@@ -1,0 +1,15 @@
+error: `node_ref` is not yet supported
+ --> tests/trybuild/fail/node_ref_deferred.rs:9:28
+  |
+9 |         <input type="text" node_ref=r/>
+  |                            ^^^^^^^^
+  |
+  = help: planned for v0.2; for now use `onmounted: …` directly
+
+warning: unused variable: `r`
+ --> tests/trybuild/fail/node_ref_deferred.rs:7:9
+  |
+7 |     let r = ();
+  |         ^ help: if this is intentional, prefix it with an underscore: `_r`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default

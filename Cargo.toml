@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/htmloxus", "crates/htmloxus-macros", "crates/htmloxus-core", "examples/counter"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/przemek/htmloxus"
+
+[workspace.dependencies]
+htmloxus-macros = { version = "=0.1.0", path = "crates/htmloxus-macros" }
+htmloxus-core = { version = "=0.1.0", path = "crates/htmloxus-core" }
+rstml = "0.12"
+syn = { version = "2", features = ["full", "extra-traits"] }
+quote = "1"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+proc-macro2-diagnostics = { version = "0.10", default-features = false }
+dioxus = "0.7"
+dioxus-ssr = "0.7"
+trybuild = "1"
+insta = "1.40"
+prettyplease = "0.2"

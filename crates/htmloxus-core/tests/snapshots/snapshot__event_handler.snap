@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<button on:click=move |_| count += 1>\"+\"</button>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        button { onclick : move | _ | count += 1, "+" }
+    }
+}

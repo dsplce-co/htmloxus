@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<input type=\"text\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        input { r#type : "text", }
+    }
+}

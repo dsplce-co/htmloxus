@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div class:done/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { class : "done", }
+    }
+}

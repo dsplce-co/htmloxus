@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(\"<div/>\")"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div {}
+    }
+}

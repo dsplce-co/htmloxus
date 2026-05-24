@@ -1,0 +1,11 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<li class=\"item\" class:done=item.done class:hover=hovered/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        li { class : { let mut __h = ::std::string::String::from("item"); if item.done {
+        if ! __h.is_empty() { __h.push(' '); } __h.push_str("done"); } if hovered { if !
+        __h.is_empty() { __h.push(' '); } __h.push_str("hover"); } __h }, }
+    }
+}

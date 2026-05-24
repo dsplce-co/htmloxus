@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div inner_html=html/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { dangerous_inner_html : html, }
+    }
+}

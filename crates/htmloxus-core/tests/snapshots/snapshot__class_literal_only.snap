@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div class=\"card\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { class : "card", }
+    }
+}

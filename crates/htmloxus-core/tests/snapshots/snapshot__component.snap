@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<Counter initial=10/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        Counter { initial : 10, }
+    }
+}

@@ -1,0 +1,12 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div style:color=\"red\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { style : { let mut __s = ::std::string::String::new(); { if ! __s.is_empty()
+        && ! __s.ends_with(';') && ! __s.ends_with(' ') { __s.push(';'); __s.push(' '); }
+        __s.push_str("color"); __s.push_str(": "); __s.push_str(&
+        ::std::string::ToString::to_string(& ("red"))); __s.push(';'); } __s }, }
+    }
+}

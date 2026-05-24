@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div style=\"color: red\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { style : "color: red", }
+    }
+}

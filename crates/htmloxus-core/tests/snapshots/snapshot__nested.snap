@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<div class=\"outer\"><span>\"hello \"</span><b>{name}</b></div>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        div { class : "outer", span { "hello " } b { { name } } }
+    }
+}

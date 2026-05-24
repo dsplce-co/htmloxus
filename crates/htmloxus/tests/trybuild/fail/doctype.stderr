@@ -1,0 +1,7 @@
+error: `<!DOCTYPE …>` is not supported inside a `view!` block
+ --> tests/trybuild/fail/doctype.rs:8:9
+  |
+8 |         <!DOCTYPE html>
+  |         ^^^^^^^^^^^^^^^
+  |
+  = help: doctype is emitted automatically by SSR renderers

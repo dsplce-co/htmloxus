@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<p>\"hi\"</p>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        p { "hi" }
+    }
+}

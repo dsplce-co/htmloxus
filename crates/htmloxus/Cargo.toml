@@ -1,0 +1,19 @@
+[package]
+name = "htmloxus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Leptos-style view! macro that transpiles to Dioxus rsx!."
+
+[dependencies]
+htmloxus-macros.workspace = true
+
+[dev-dependencies]
+dioxus.workspace = true
+dioxus-ssr.workspace = true
+trybuild.workspace = true
+insta.workspace = true
+prettyplease.workspace = true
+syn.workspace = true

@@ -1,0 +1,9 @@
+---
+source: crates/htmloxus-core/tests/snapshot.rs
+expression: "translate(r#\"<my-tag value=\"x\"/>\"#)"
+---
+fn __view() {
+    ::dioxus::prelude::rsx! {
+        my - tag { value : "x", }
+    }
+}
