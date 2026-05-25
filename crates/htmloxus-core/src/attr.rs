@@ -16,7 +16,7 @@ use rstml::node::{
 };
 use syn::{punctuated::Punctuated, spanned::Spanned};
 
-use crate::translate::Errors;
+use crate::{fmt, translate::Errors};
 
 /// Aggregate state collected while classifying one element's attributes.
 #[derive(Default)]
@@ -129,9 +129,21 @@ fn translate_path_key(
 
     if name == "inner_html" {
         if let Some(value) = require_value(attr, errors) {
-            let value_tokens = render_value(value);
+            let value_tokens = render_value(value, errors);
             let key = Ident::new("dangerous_inner_html", ident.span());
             out.extend(quote! { #key: #value_tokens, });
+        }
+        return;
+    }
+
+    if name == "key" {
+        // Dioxus's `key:` parser rejects block expressions, so we must NOT
+        // rewrite `key="ch-{col}"` into a `format!` call. Pass the literal
+        // through verbatim and let rsx's own identifier interpolation handle
+        // it.
+        if let Some(value) = require_value(attr, errors) {
+            let value_tokens = render_value_verbatim(value);
+            out.extend(quote! { key: #value_tokens, });
         }
         return;
     }
@@ -140,13 +152,13 @@ fn translate_path_key(
     // append to them. If there are no toggles we'll re-emit the base verbatim.
     if name == "class" {
         if let Some(value) = require_value(attr, errors) {
-            class.base = Some(render_value(value));
+            class.base = Some(render_value(value, errors));
         }
         return;
     }
     if name == "style" {
         if let Some(value) = require_value(attr, errors) {
-            style.base = Some(render_value(value));
+            style.base = Some(render_value(value, errors));
         }
         return;
     }
@@ -175,7 +187,7 @@ fn translate_punctuated_key(
             // attribute. Dioxus accepts string keys for hyphenated names.
             let key = render_punctuated_as_string(parts);
             if let Some(value) = require_value(attr, errors) {
-                let value_tokens = render_value(value);
+                let value_tokens = render_value(value, errors);
                 out.extend(quote! { #key: #value_tokens, });
             }
         }
@@ -230,7 +242,9 @@ fn translate_namespaced(
             }
             let key = make_attr_ident(&format!("on{}", local), span);
             if let Some(value) = require_value(attr, errors) {
-                let value_tokens = render_value(value);
+                // Event handlers are closures, not strings — bypass the
+                // interpolation transform.
+                let value_tokens = render_value_verbatim(value);
                 out.extend(quote! { #key: #value_tokens, });
             }
         }
@@ -241,7 +255,7 @@ fn translate_namespaced(
             }
             let key = make_attr_ident(&local, span);
             if let Some(value) = require_value(attr, errors) {
-                let value_tokens = render_value(value);
+                let value_tokens = render_value(value, errors);
                 out.extend(quote! { #key: #value_tokens, });
             }
         }
@@ -252,7 +266,7 @@ fn translate_namespaced(
             }
             let key = make_attr_ident(&local, span);
             if let Some(value) = require_value(attr, errors) {
-                let value_tokens = render_value(value);
+                let value_tokens = render_value(value, errors);
                 out.extend(quote! { #key: #value_tokens, });
             }
         }
@@ -275,7 +289,7 @@ fn translate_namespaced(
             }
             let name_lit = syn::LitStr::new(&local, span);
             let value = match require_value(attr, errors) {
-                Some(v) => render_value(v),
+                Some(v) => render_value(v, errors),
                 None => return,
             };
             style.toggles.push((quote! { #name_lit }, Some(value)));
@@ -300,7 +314,7 @@ fn emit_plain_attribute(
     match &attr.possible_value {
         KeyedAttributeValue::None => Some(quote! { #key: true, }),
         KeyedAttributeValue::Value(v) => {
-            let value_tokens = render_value(v);
+            let value_tokens = render_value(v, errors);
             Some(quote! { #key: #value_tokens, })
         }
         KeyedAttributeValue::Binding(b) => {
@@ -433,7 +447,9 @@ fn require_value<'a>(
 fn optional_condition(attr: &KeyedAttribute, errors: &mut Errors) -> Option<TokenStream> {
     match &attr.possible_value {
         KeyedAttributeValue::None => None,
-        KeyedAttributeValue::Value(v) => Some(render_value(v)),
+        // `class:foo=cond` rhs is a boolean expression, never a string we'd
+        // want to interpolate.
+        KeyedAttributeValue::Value(v) => Some(render_value_verbatim(v)),
         KeyedAttributeValue::Binding(b) => {
             errors.push(
                 b.span()
@@ -444,7 +460,34 @@ fn optional_condition(attr: &KeyedAttribute, errors: &mut Errors) -> Option<Toke
     }
 }
 
-fn render_value(value: &AttributeValueExpr) -> TokenStream {
+/// Render an attribute value, applying `{expr}` interpolation if the value is
+/// a string literal containing brace placeholders.
+fn render_value(value: &AttributeValueExpr, errors: &mut Errors) -> TokenStream {
+    match &value.value {
+        KVAttributeValue::Expr(expr) => {
+            if let syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(lit),
+                ..
+            }) = expr
+            {
+                if let Some(interp) = fmt::parse_interpolated(lit, errors) {
+                    // Dioxus rsx's attribute-value parser doesn't accept bare
+                    // macro calls (`format!(…)`); wrap in braces to force the
+                    // block-expression branch of its grammar.
+                    let call = interp.into_format_call();
+                    return quote! { { #call } };
+                }
+            }
+            quote! { #expr }
+        }
+        KVAttributeValue::InvalidBraced(_) => quote! { /* invalid */ },
+    }
+}
+
+/// Render an attribute value without applying any interpolation transform.
+/// Used for attributes (like `key`) where Dioxus rsx requires a string literal
+/// or a closure (events) on the right-hand side.
+fn render_value_verbatim(value: &AttributeValueExpr) -> TokenStream {
     match &value.value {
         KVAttributeValue::Expr(expr) => quote! { #expr },
         KVAttributeValue::InvalidBraced(_) => quote! { /* invalid */ },

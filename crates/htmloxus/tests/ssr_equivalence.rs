@@ -184,6 +184,152 @@ fn style_literal_only_matches() {
 }
 
 #[test]
+fn text_interpolation_renders() {
+    fn lhs() -> Element {
+        let name = "world";
+        view! { <h1>"Hello, {name}!"</h1> }
+    }
+    fn rhs() -> Element {
+        let name = "world";
+        rsx! { h1 { {format!("Hello, {}!", name)} } }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn text_interpolation_with_expr_renders() {
+    fn lhs() -> Element {
+        let n = 3;
+        view! { <p>"sum={n * 2 + 1}"</p> }
+    }
+    fn rhs() -> Element {
+        let n = 3;
+        rsx! { p { {format!("sum={}", n * 2 + 1)} } }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn attr_interpolation_renders() {
+    fn lhs() -> Element {
+        let color = 7;
+        view! { <div class="text-[{color * 2}]"/> }
+    }
+    fn rhs() -> Element {
+        let color = 7;
+        rsx! { div { class: format!("text-[{}]", color * 2) } }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn for_as_direct_child_renders() {
+    fn lhs() -> Element {
+        view! { <ul> for _x in 0..3 { <li>"item"</li> } </ul> }
+    }
+    fn rhs() -> Element {
+        rsx! { ul { for _x in 0..3 { li { "item" } } } }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn if_then_else_children_renders() {
+    fn lhs_t() -> Element {
+        let cond = true;
+        view! { <div> if cond { <span>"yes"</span> } else { <span>"no"</span> } </div> }
+    }
+    fn rhs_t() -> Element {
+        let cond = true;
+        rsx! { div { if cond { span { "yes" } } else { span { "no" } } } }
+    }
+    assert_eq!(render(lhs_t), render(rhs_t));
+}
+
+#[test]
+fn for_with_interpolated_key_renders() {
+    fn lhs() -> Element {
+        view! {
+            <ul>
+                for col in 0..3 { <li key="ch-{col}">"x"</li> }
+            </ul>
+        }
+    }
+    fn rhs() -> Element {
+        rsx! { ul { for col in 0..3 { li { key: "ch-{col}", "x" } } } }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn nested_for_renders() {
+    fn lhs() -> Element {
+        view! {
+            <table>
+                for _r in 0..2 {
+                    <tr> for _c in 0..3 { <td/> } </tr>
+                }
+            </table>
+        }
+    }
+    fn rhs() -> Element {
+        rsx! {
+            table {
+                for _r in 0..2 {
+                    tr { for _c in 0..3 { td {} } }
+                }
+            }
+        }
+    }
+    assert_eq!(render(lhs), render(rhs));
+}
+
+#[test]
+fn match_with_view_arms_renders() {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Shape {
+        Tri,
+        Sq,
+    }
+    #[derive(Props, Clone, PartialEq)]
+    struct P {
+        shape: Shape,
+        f: fn(Shape) -> Element,
+    }
+    #[component]
+    fn ShapeApp(props: P) -> Element {
+        (props.f)(props.shape)
+    }
+    fn lhs(shape: Shape) -> Element {
+        view! {
+            <div>
+                match shape {
+                    Shape::Tri => view! { <span>"tri"</span> },
+                    Shape::Sq => view! { <span>"sq"</span> },
+                }
+            </div>
+        }
+    }
+    fn rhs(shape: Shape) -> Element {
+        rsx! {
+            div {
+                match shape {
+                    Shape::Tri => rsx! { span { "tri" } },
+                    Shape::Sq => rsx! { span { "sq" } },
+                }
+            }
+        }
+    }
+    fn render_with(shape: Shape, f: fn(Shape) -> Element) -> String {
+        let mut vdom = VirtualDom::new_with_props(ShapeApp, P { shape, f });
+        vdom.rebuild_in_place();
+        dioxus_ssr::render(&vdom)
+    }
+    assert_eq!(render_with(Shape::Tri, lhs), render_with(Shape::Tri, rhs));
+    assert_eq!(render_with(Shape::Sq, lhs), render_with(Shape::Sq, rhs));
+}
+
+#[test]
 fn spread_attribute_on_component_matches() {
     #[derive(Props, Clone, PartialEq)]
     struct CardProps {

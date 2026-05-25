@@ -10,6 +10,8 @@ use proc_macro2_diagnostics::Diagnostic;
 use quote::quote;
 
 mod attr;
+mod control_flow;
+mod fmt;
 mod name;
 mod translate;
 
@@ -46,7 +48,7 @@ pub fn translate_body(input: TokenStream) -> TokenStream {
     translate::translate(&nodes, &mut errors)
 }
 
-fn parse(input: TokenStream, errors: &mut Errors) -> Vec<rstml::node::Node> {
+pub(crate) fn parse(input: TokenStream, _errors: &mut Errors) -> Vec<rstml::node::Node> {
     let config = rstml::ParserConfig::new()
         .recover_block(true)
         .always_self_closed_elements(
@@ -60,9 +62,15 @@ fn parse(input: TokenStream, errors: &mut Errors) -> Vec<rstml::node::Node> {
         .raw_text_elements(["script", "style"].into_iter().collect());
 
     let parser = rstml::Parser::new(config);
-    let (nodes, diagnostics) = parser.parse_recoverable(input).split_vec();
-    for diag in diagnostics {
-        errors.push(diag);
-    }
+    let (nodes, _diagnostics) = parser.parse_recoverable(input).split_vec();
+
+    // We deliberately drop rstml's recovery diagnostics. rstml emits an error
+    // whenever a `{ … }` block fails to parse as a `syn::Block`, which is the
+    // common case for JSX-bearing blocks (e.g. `{ <span/> }` or the body of
+    // `for x in xs { <li/> }`). Those are not errors for `view!` — we handle
+    // the recovered tokens by recursively parsing them as JSX. Genuine
+    // malformations bubble up via downstream `rsx!` errors with reasonable
+    // spans, and our own translation diagnostics (attribute/control-flow
+    // problems) are pushed into `errors` by the translator directly.
     nodes
 }
